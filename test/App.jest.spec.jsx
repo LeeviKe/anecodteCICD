@@ -1,48 +1,43 @@
-import React from "react";
-import { render, screen } from "@testing-library/react";
-import axiosMock from "axios";
-import { act } from "react-dom/test-utils";
-import "@testing-library/jest-dom";
-import { BrowserRouter as Router } from "react-router-dom";
-import App from "../src/App";
+import React from 'react';
+import '@testing-library/jest-dom';
+import { jest, expect, describe, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+import { useQuery } from '@tanstack/react-query';
+import App from '../src/App';
 
-jest.mock("axios");
+jest.mock('@tanstack/react-query', () => ({
+  useQuery: jest.fn(),
+  useMutation: jest.fn(() => ({ mutate: jest.fn() })),
+  useQueryClient: jest.fn(() => ({ invalidateQueries: jest.fn() })),
+}));
 
-describe("<App />", () => {
-  it("fetches data", async () => {
-    axiosMock.get.mockResolvedValueOnce({
-      data: {
-        results: [
-          {
-            url: "https://pokeapi.co/api/v2/pokemon/1/",
-            name: "bulbasaur",
-            id: 1,
-          },
-        ],
-      },
-    });
-    await act(async () => {
-      render(
-        <Router>
-          <App />
-        </Router>,
-      );
-    });
-    expect(axiosMock.get).toHaveBeenCalledTimes(1);
-    expect(axiosMock.get).toHaveBeenCalledWith(
-      "https://pokeapi.co/api/v2/pokemon/?limit=50",
-    );
-  });
+jest.mock('../src/NotificationContext', () => ({
+  useNotification: jest.fn(() => [null, jest.fn()]),
+}));
 
-  it("shows error", async () => {
-    axiosMock.get.mockRejectedValueOnce(new Error());
-    await act(async () => {
-      render(
-        <Router>
-          <App />
-        </Router>,
-      );
+jest.mock('../src/components/AnecdoteForm', () => {
+  const MockAnecdoteForm = () => <div>AnecdoteForm</div>;
+  MockAnecdoteForm.displayName = 'MockAnecdoteForm';
+  return MockAnecdoteForm;
+});
+
+describe('App component', () => {
+  it('renders anecdotes and the vote buttons', () => {
+    useQuery.mockReturnValue({
+      isLoading: false,
+      data: [
+        { id: '1', content: 'Anecdote 1', votes: 3 },
+        { id: '2', content: 'Anecdote 2', votes: 5 },
+      ],
     });
-    expect(screen.getByTestId("error")).toBeVisible();
+
+    render(<App />);
+
+    expect(screen.getByText('Anecdote app')).toBeInTheDocument();
+    expect(screen.getByText('Anecdote 1')).toBeInTheDocument();
+    expect(screen.getByText('has 3')).toBeInTheDocument();
+    expect(screen.getByText('Anecdote 2')).toBeInTheDocument();
+    expect(screen.getByText('has 5')).toBeInTheDocument();
+    expect(screen.getAllByText('vote')).toHaveLength(2);
   });
 });

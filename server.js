@@ -1,28 +1,33 @@
-import jsonServer from 'json-server'
+import jsonServer from 'json-server';
 
-const server = jsonServer.create()
-const router = jsonServer.router('db.json')
-const middlewares = jsonServer.defaults()
+const server = jsonServer.create();
+const router = jsonServer.router('db.json');
+const middlewares = jsonServer.defaults();
 
-const validator = (request, response, next) => {
-  console.log()
+const PORT = process.env.PORT || 3001;
 
-  const { content } = request.body
+const validator = (req, res, next) => {
+  const { content } = req.body;
 
-  if (request.method==='POST' && (!content || content.length<5) ) {
-    return response.status(400).json({
-      error: 'too short anecdote, must have length 5 or more'
-    })
-  } else {
-    next()
+  if (req.method === 'POST' && (!content || content.length < 5)) {
+    return res
+      .status(400)
+      .json({ error: 'too short anecdote, must have length 5 or more' });
   }
-}
 
-server.use(middlewares)
-server.use(jsonServer.bodyParser)
-server.use(validator)
-server.use(router)
+  next();
+};
 
-server.listen(3001, () => {
-  console.log('JSON Server is running')
-})
+server.use(middlewares);
+server.use(jsonServer.bodyParser);
+server.use(validator);
+
+server.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+server.use(router);
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
+});

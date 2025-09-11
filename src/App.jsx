@@ -39,7 +39,7 @@ const App = () => {
 
   return (
     <div>
-      <h3>Anecdote app TEST</h3>
+      <h3>Anecdote app</h3>
       <Notification />
       <AnecdoteForm />
 
